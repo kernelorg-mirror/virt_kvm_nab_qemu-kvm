@@ -698,6 +698,9 @@ static int virtio_pci_set_guest_notifiers(void *opaque, bool assign)
     VirtIODevice *vdev = proxy->vdev;
     int r, n;
 
+    printf("virtio_pci_set_guest_notifiers: %p, vdev: %p assign: %d\n",
+		opaque, vdev, assign);
+
     /* Must unset vector notifier while guest notifier is still assigned */
     if (kvm_irqchip_in_kernel() && !assign) {
         msix_unset_vector_notifiers(&proxy->pci_dev);
