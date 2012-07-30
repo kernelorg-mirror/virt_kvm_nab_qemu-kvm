@@ -48,7 +48,7 @@ const char *vhost_scsi_get_id(VHostSCSI *vs)
 
 int vhost_scsi_start(VHostSCSI *vs, VirtIODevice *vdev)
 {
-    int ret;
+    int ret, abi_version;
     struct vhost_scsi_target backend;
 
     if (!vhost_dev_query(&vs->dev, vdev)) {
@@ -69,21 +69,21 @@ int vhost_scsi_start(VHostSCSI *vs, VirtIODevice *vdev)
     }
 
     memset(&backend, 0, sizeof(backend));
-    ret = ioctl(vs->dev.control, VHOST_SCSI_GET_ABI_VERSION, &backend);
+    ret = ioctl(vs->dev.control, VHOST_SCSI_GET_ABI_VERSION, &abi_version);
     if (ret < 0) {
         ret = -errno;
         vhost_dev_stop(&vs->dev, vdev);
         return ret;
     }
-    if (backend.abi_version > VHOST_SCSI_ABI_VERSION) {
+    if (abi_version > VHOST_SCSI_ABI_VERSION) {
         fprintf(stderr, "The running tcm_vhost kernel abi_version: %d is greater"
-		" than vhost_scsi userspace supports: %d\n", backend.abi_version,
+		" than vhost_scsi userspace supports: %d\n", abi_version,
 		VHOST_SCSI_ABI_VERSION);
         ret = -ENOSYS;
         vhost_dev_stop(&vs->dev, vdev);
         return ret;
     }
-    printf("Using TCM_Vhost ABI version: %d\n", backend.abi_version);
+    printf("Using TCM_Vhost ABI version: %d\n", abi_version);
 
     pstrcpy((char *)backend.vhost_wwpn, sizeof(backend.vhost_wwpn), vs->wwpn);
     backend.vhost_tpgt = vs->tpgt;
