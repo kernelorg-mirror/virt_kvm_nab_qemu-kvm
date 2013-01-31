@@ -128,6 +128,25 @@ static void vhost_scsi_set_status(VirtIODevice *vdev, uint8_t val)
     }
 }
 
+static void vhost_scsi_guest_notifier_mask(VirtIODevice *vdev, int idx,
+                                           bool mask)
+{
+    VHostSCSI *vs = (VHostSCSI *)vdev;
+
+    printf("vhost_scsi_guest_notifier_mask vhost_started: %d\n", vs->dev.started);
+
+    vhost_virtqueue_mask(&vs->dev, vdev, idx, mask);
+}
+
+static bool vhost_scsi_guest_notifier_pending(VirtIODevice *vdev, int idx)
+{
+    VHostSCSI *vs = (VHostSCSI *)vdev;
+
+    printf("vhost_scsi_guest_notifier_pending vhost_started: %d\n", vs->dev.started);
+
+    return vhost_virtqueue_pending(&vs->dev, idx);
+}
+
 VirtIODevice *vhost_scsi_init(DeviceState *dev, VirtIOSCSIConf *proxyconf)
 {
     VHostSCSI *vs;
@@ -154,6 +173,8 @@ VirtIODevice *vhost_scsi_init(DeviceState *dev, VirtIOSCSIConf *proxyconf)
     vs->vs.vdev.set_status = vhost_scsi_set_status;
     vs->vs.vdev.set_vhost_endpoint = vhost_scsi_set_endpoint;
     vs->vs.vdev.clear_vhost_endpoint = vhost_scsi_clear_endpoint;
+    vs->vs.vdev.guest_notifier_mask = vhost_scsi_guest_notifier_mask;
+    vs->vs.vdev.guest_notifier_pending = vhost_scsi_guest_notifier_pending;
 
     vs->dev.nvqs = VHOST_SCSI_VQ_NUM_FIXED + vs->vs.conf->num_queues;
     vs->dev.vqs = g_new(struct vhost_virtqueue, vs->dev.nvqs);
