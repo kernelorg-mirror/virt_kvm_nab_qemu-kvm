@@ -25,7 +25,7 @@
  *            RFC-v2 vhost-scsi userspace.  Add GET_ABI_VERSION ioctl usage
  */
 
-#define VHOST_SCSI_ABI_VERSION	0
+#define VHOST_SCSI_ABI_VERSION	1
 
 /* TODO #include <linux/vhost.h> properly */
 /* For VHOST_SCSI_SET_ENDPOINT/VHOST_SCSI_CLEAR_ENDPOINT ioctl */

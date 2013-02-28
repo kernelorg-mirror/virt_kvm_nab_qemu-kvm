@@ -24,7 +24,6 @@
 struct VHostSCSI {
     const char *id;
     const char *wwpn;
-    uint16_t tpgt;
     int vhostfd;
     struct vhost_dev dev;
     struct vhost_virtqueue vqs[VHOST_SCSI_VQ_NUM];
@@ -92,7 +91,6 @@ int vhost_scsi_start(VHostSCSI *vs, VirtIODevice *vdev)
 
     memset(&backend, 0, sizeof(backend));
     pstrcpy(backend.vhost_wwpn, sizeof(backend.vhost_wwpn), vs->wwpn);
-    backend.vhost_tpgt = vs->tpgt;
     ret = ioctl(vs->dev.control, VHOST_SCSI_SET_ENDPOINT, &backend);
     if (ret < 0) {
         ret = -errno;
@@ -110,7 +108,6 @@ void vhost_scsi_stop(VHostSCSI *vs, VirtIODevice *vdev)
 
     memset(&backend, 0, sizeof(backend));
     pstrcpy(backend.vhost_wwpn, sizeof(backend.vhost_wwpn), vs->wwpn);
-    backend.vhost_tpgt = vs->tpgt;
     ret = ioctl(vs->dev.control, VHOST_SCSI_CLEAR_ENDPOINT, &backend);
     if (ret < 0) {
         error_report("vhost-scsi: Failed to clear endpoint\n");
@@ -120,7 +117,7 @@ void vhost_scsi_stop(VHostSCSI *vs, VirtIODevice *vdev)
 }
 
 static VHostSCSI *vhost_scsi_add(const char *id, const char *wwpn,
-                                 uint16_t tpgt, const char *vhostfd_str)
+                                 const char *vhostfd_str)
 {
     VHostSCSI *vs;
     int ret;
@@ -151,7 +148,6 @@ static VHostSCSI *vhost_scsi_add(const char *id, const char *wwpn,
 
     vs->id = g_strdup(id);
     vs->wwpn = g_strdup(wwpn);
-    vs->tpgt = tpgt;
     QLIST_INSERT_HEAD(&vhost_scsi_list, vs, list);
 
     return vs;
@@ -161,7 +157,6 @@ VHostSCSI *vhost_scsi_add_opts(QemuOpts *opts)
 {
     const char *id;
     const char *wwpn, *vhostfd;
-    uint64_t tpgt;
 
     id = qemu_opts_id(opts);
     if (!id) {
@@ -178,13 +173,7 @@ VHostSCSI *vhost_scsi_add_opts(QemuOpts *opts)
         error_report("vhost-scsi: \"%s\" missing wwpn\n", id);
         return NULL;
     }
-
-    tpgt = qemu_opt_get_number(opts, "tpgt", UINT64_MAX);
-    if (tpgt > UINT16_MAX) {
-        error_report("vhost-scsi: \"%s\" needs a 16-bit tpgt\n", id);
-        return NULL;
-    }
     vhostfd = qemu_opt_get(opts, "vhostfd");
 
-    return vhost_scsi_add(id, wwpn, tpgt, vhostfd);
+    return vhost_scsi_add(id, wwpn, vhostfd);
 }
